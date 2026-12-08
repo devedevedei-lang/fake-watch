@@ -9,13 +9,21 @@ void setup() {
   Serial.begin(115200);
   BLE.begin("FakeWatch");
   BLEServer server = BLE.createServer();
+
+  server.onConnect([](BLEServer &s, const BLEConnInfo &conn) {
+    Serial.println("接続されました");
+  });
+  server.onDisconnect([](BLEServer &s, const BLEConnInfo &conn, uint8_t reason) {
+    Serial.printf("切断されました reason=0x%02X\n", reason);
+  });
+
   server.start();
   BLE.startAdvertising();
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
-  Serial.println("hello world");
+  // Serial.println("hello world");
   delay(1000);
 }
 
