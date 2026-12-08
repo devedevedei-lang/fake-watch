@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <BLE.h>
 
 // put function declarations here:
 // int myFunction(int, int);
@@ -6,6 +7,10 @@
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
+  BLE.begin("FakeWatch");
+  BLEServer server = BLE.createServer();
+  server.start();
+  BLE.startAdvertising();
 }
 
 void loop() {
