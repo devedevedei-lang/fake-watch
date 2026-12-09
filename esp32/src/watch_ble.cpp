@@ -11,9 +11,19 @@ static BLECharacteristic timeChar;
 static void onTimeWrite(BLECharacteristic &c, const BLEConnInfo &conn)
 {
   String s = c.getStringValue();
-  time_t epoch = strtoul(s.c_str(), nullptr, 10);
-  clockSetEpoch(epoch);
-  Serial.printf("時刻を合わせました: %lu\n", (unsigned long)epoch);
+  char *end = nullptr;
+  unsigned long epoch = strtoul(s.c_str(), &end, 10);
+  if (s.length() == 0 || *end != '\0')
+  {
+    Serial.printf("時刻の形式が不正なので無視: \"%s\"\n", s.c_str());
+    return;
+  }
+  if (!clockSetEpoch((time_t)epoch))
+  {
+    Serial.printf("ありえない時刻なので無視: %lu\n", epoch);
+    return;
+  }
+  Serial.printf("時刻を合わせました: %lu\n", epoch);
 }
 
 void bleBegin()

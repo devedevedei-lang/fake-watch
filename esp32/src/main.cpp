@@ -22,8 +22,13 @@ void setup()
 
 void loop()
 {
+  static char last[9] = "";
   char buf[9];
   clockFormatTime(buf, sizeof(buf));
-  displayShowTime(buf);
-  delay(200);
+  if (strcmp(buf, last) != 0)
+  {
+    displayShowTime(buf);
+    strcpy(last, buf);
+  }
+  delay(50);
 }

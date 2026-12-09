@@ -6,6 +6,6 @@
 
 void clockBegin();
 
-void clockSetEpoch(time_t epoch);
+bool clockSetEpoch(time_t epoch);
 
 void clockFormatTime(char *buf, size_t len);
