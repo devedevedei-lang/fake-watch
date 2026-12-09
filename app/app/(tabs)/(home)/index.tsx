@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/text';
 import { View } from '@/components/ui/view';
 import { useColor } from '@/hooks/useColor';
 import { useFakeWatch, WatchStatus } from '@/hooks/useFakeWatch';
-import { Bluetooth, Clock, Unplug } from 'lucide-react-native';
+import { BellRing, Bluetooth, Clock, Unplug } from 'lucide-react-native';
 
 const STATUS_LABEL: Record<WatchStatus, string> = {
   idle: '未接続',
@@ -19,8 +19,16 @@ function formatTime(date: Date) {
 }
 
 export default function HomeScreen() {
-  const { status, error, lastSyncedAt, connect, disconnect, syncTime } =
-    useFakeWatch();
+  const {
+    status,
+    error,
+    lastSyncedAt,
+    findingPhone,
+    connect,
+    disconnect,
+    syncTime,
+    stopFindingPhone,
+  } = useFakeWatch();
   const red = useColor('red');
 
   const busy = status === 'scanning' || status === 'connecting';
@@ -44,6 +52,18 @@ export default function HomeScreen() {
           </Text>
         )}
       </Card>
+
+      {findingPhone && (
+        <Card>
+          <CardHeader>
+            <CardTitle>スマホはここです</CardTitle>
+            <CardDescription>時計のボタンで呼び出されました</CardDescription>
+          </CardHeader>
+          <Button icon={BellRing} variant='destructive' onPress={stopFindingPhone}>
+            止める
+          </Button>
+        </Card>
+      )}
 
       {connected ? (
         <>

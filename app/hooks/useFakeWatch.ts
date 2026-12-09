@@ -1,16 +1,19 @@
 import {
   DEVICE_NAME,
   encodeEpoch,
+  FIND_PHONE_CHAR_UUID,
   TIME_CHAR_UUID,
   WATCH_SERVICE_UUID,
 } from '@/lib/fake-watch-protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform, Vibration } from 'react-native';
 import { BleManager, Device, State, Subscription } from 'react-native-ble-plx';
 
 const manager = new BleManager();
 
 const SCAN_TIMEOUT_MS = 10_000;
+// 0ms待って600ms震え、400ms止まる、を繰り返す
+const FIND_PHONE_VIBRATION = [0, 600, 400];
 
 export type WatchStatus =
   | 'idle'
@@ -65,9 +68,16 @@ export function useFakeWatch() {
   const [status, setStatus] = useState<WatchStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [findingPhone, setFindingPhone] = useState(false);
 
   const deviceRef = useRef<Device | null>(null);
   const disconnectSub = useRef<Subscription | null>(null);
+  const findPhoneSub = useRef<Subscription | null>(null);
+
+  const stopFindingPhone = useCallback(() => {
+    Vibration.cancel();
+    setFindingPhone(false);
+  }, []);
 
   const syncTime = useCallback(async () => {
     const device = deviceRef.current;
@@ -95,15 +105,37 @@ export function useFakeWatch() {
       const found = await scanForWatch();
 
       setStatus('connecting');
-      const device = await found.connect();
+      // Androidは前に見たGATTの一覧をキャッシュするので、ファームを更新したら古いまま見えることがある。
+      // 接続のたびにキャッシュを捨てて、ESP32から一覧を取り直す。
+      const device = await found.connect({ refreshGatt: 'OnConnected' });
       await device.discoverAllServicesAndCharacteristics();
       deviceRef.current = device;
 
       disconnectSub.current?.remove();
       disconnectSub.current = manager.onDeviceDisconnected(device.id, () => {
         deviceRef.current = null;
+        findPhoneSub.current?.remove();
+        findPhoneSub.current = null;
         setStatus('idle');
       });
+
+      findPhoneSub.current?.remove();
+      findPhoneSub.current = device.monitorCharacteristicForService(
+        WATCH_SERVICE_UUID,
+        FIND_PHONE_CHAR_UUID,
+        (err, characteristic) => {
+          if (err) {
+            // 切断したときもここに来る。購読の失敗に気づけるよう、開発中だけログに出す
+            if (__DEV__) {
+              console.warn('[find-phone] monitor error:', err.errorCode, err.message);
+            }
+            return;
+          }
+          if (!characteristic?.value) return;
+          setFindingPhone(true);
+          Vibration.vibrate(FIND_PHONE_VIBRATION, true);
+        }
+      );
 
       setStatus('connected');
       await syncTime();
@@ -124,8 +156,19 @@ export function useFakeWatch() {
     return () => {
       manager.stopDeviceScan();
       disconnectSub.current?.remove();
+      findPhoneSub.current?.remove();
+      Vibration.cancel();
     };
   }, []);
 
-  return { status, error, lastSyncedAt, connect, disconnect, syncTime };
+  return {
+    status,
+    error,
+    lastSyncedAt,
+    findingPhone,
+    connect,
+    disconnect,
+    syncTime,
+    stopFindingPhone,
+  };
 }

@@ -11,3 +11,6 @@ constexpr int I2C_SCL_PIN = 22;
 constexpr int OLED_WIDTH = 128;
 constexpr int OLED_HEIGHT = 64;
 constexpr uint8_t OLED_I2C_ADDR = 0x3C;
+
+// ボタンモジュール（押すとLOW）
+constexpr int BUTTON_PIN = 4;

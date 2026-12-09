@@ -7,6 +7,7 @@
 #include "protocol.h"
 
 static BLECharacteristic timeChar;
+static BLECharacteristic findPhoneChar;
 
 static void onTimeWrite(BLECharacteristic &c, const BLEConnInfo &conn)
 {
@@ -43,6 +44,17 @@ void bleBegin()
       BLEPermission::ReadWriteOpen);
   timeChar.onWrite(onTimeWrite);
 
+  findPhoneChar = watchService.createCharacteristic(
+      FIND_PHONE_CHAR_UUID,
+      BLEProperty::Notify,
+      BLEPermission::None); // notifyだけのキャラクタリスティックは None にする決まり
+
   server.start();
   BLE.startAdvertising();
+}
+
+void bleNotifyFindPhone()
+{
+  uint8_t value = 0x01;
+  findPhoneChar.notify(&value, 1);
 }

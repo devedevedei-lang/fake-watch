@@ -2,6 +2,7 @@
 #include <Wire.h>
 
 #include "board.h"
+#include "button.h"
 #include "clock.h"
 #include "display.h"
 // #include "i2c_scan.h"
@@ -17,6 +18,7 @@ void setup()
   clockBegin();
   displayBegin();
   displayShowSplash();
+  buttonBegin();
   bleBegin();
 }
 
@@ -30,5 +32,11 @@ void loop()
     displayShowTime(buf);
     strcpy(last, buf);
   }
-  delay(50);
+  if (buttonWasPressed())
+  {
+    Serial.println("ボタン: 携帯探索を送信");
+    bleNotifyFindPhone();
+  }
+
+  delay(20);
 }
