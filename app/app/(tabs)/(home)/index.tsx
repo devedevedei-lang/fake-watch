@@ -1,96 +1,64 @@
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Icon } from '@/components/ui/icon';
-import { Link } from '@/components/ui/link';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { View } from '@/components/ui/view';
 import { useColor } from '@/hooks/useColor';
-import { Terminal } from 'lucide-react-native';
+import { useFakeWatch, WatchStatus } from '@/hooks/useFakeWatch';
+import { Bluetooth, Clock, Unplug } from 'lucide-react-native';
+
+const STATUS_LABEL: Record<WatchStatus, string> = {
+  idle: '未接続',
+  scanning: '時計を探しています…',
+  connecting: '接続しています…',
+  connected: '接続済み',
+  error: 'エラー',
+};
+
+function formatTime(date: Date) {
+  return date.toLocaleTimeString('ja-JP', { hour12: false });
+}
 
 export default function HomeScreen() {
-  const green = useColor('green');
-  const muted = useColor('muted');
+  const { status, error, lastSyncedAt, connect, disconnect, syncTime } =
+    useFakeWatch();
+  const red = useColor('red');
+
+  const busy = status === 'scanning' || status === 'connecting';
+  const connected = status === 'connected';
 
   return (
-    <View
-      style={{
-        flex: 1,
-        gap: 16,
-        padding: 24,
-        justifyContent: 'center',
-      }}
-    >
-      <Text
-        variant='heading'
-        style={{
-          textAlign: 'center',
-        }}
-      >
-        Built with ❤️ by BNA
-      </Text>
+    <View style={{ flex: 1, gap: 16, padding: 24, justifyContent: 'center' }}>
+      <Card>
+        <CardHeader>
+          <CardTitle>FakeWatch</CardTitle>
+          <CardDescription>{STATUS_LABEL[status]}</CardDescription>
+        </CardHeader>
 
-      <View
-        style={{
-          marginBottom: 20,
-        }}
-      >
-        <Card>
-          <View
-            style={{
-              gap: 8,
-              marginBottom: 16,
-              flexDirection: 'row',
-              alignItems: 'center',
-            }}
-          >
-            <Icon name={Terminal} />
+        <Text variant='body'>
+          前回の時刻合わせ：{lastSyncedAt ? formatTime(lastSyncedAt) : '―'}
+        </Text>
 
-            <Text
-              variant='body'
-              style={{
-                fontWeight: '600',
-              }}
-            >
-              Add Components
-            </Text>
-          </View>
-          <View
-            style={{
-              backgroundColor: muted,
-              paddingHorizontal: 16,
-              paddingVertical: 12,
-              borderRadius: 8,
-              marginBottom: 16,
-              minWidth: '100%',
-            }}
-          >
-            <Text
-              variant='caption'
-              style={{
-                color: green,
-                fontFamily: 'monospace',
-                fontSize: 16,
-                textAlign: 'center',
-              }}
-            >
-              npx bna-ui add avatar
-            </Text>
-          </View>
-          <Text
-            variant='caption'
-            style={{
-              textAlign: 'center',
-              opacity: 0.7,
-            }}
-          >
-            Add components with a single command
+        {error && (
+          <Text variant='caption' style={{ color: red, marginTop: 8 }}>
+            {error}
           </Text>
-        </Card>
-      </View>
+        )}
+      </Card>
 
-      <Link asChild href='/sheet'>
-        <Button>Open Components Sheet</Button>
-      </Link>
+      {connected ? (
+        <>
+          <Button icon={Clock} onPress={syncTime}>
+            時刻を合わせる
+          </Button>
+          <Button icon={Unplug} variant='outline' onPress={disconnect}>
+            切断
+          </Button>
+        </>
+      ) : (
+        <Button icon={Bluetooth} loading={busy} onPress={connect}>
+          時計を探して接続
+        </Button>
+      )}
     </View>
   );
 }
