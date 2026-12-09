@@ -14,3 +14,6 @@ constexpr uint8_t OLED_I2C_ADDR = 0x3C;
 
 // ボタンモジュール（押すとLOW）
 constexpr int BUTTON_PIN = 4;
+
+// パッシブブザーモジュール（PWMの矩形波で鳴らす）
+constexpr int BUZZER_PIN = 18;

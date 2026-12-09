@@ -8,6 +8,11 @@
 
 static BLECharacteristic timeChar;
 static BLECharacteristic findPhoneChar;
+static BLECharacteristic findWatchChar;
+
+// BLEのコールバックはBluetoothの裏の仕組みの上で動くので、ここでブザーを直接鳴らさない。
+// 受け取った値を置いておき、loop() が取りに来る（-1 = 何も来ていない）
+static volatile int findWatchRequest = -1;
 
 static void onTimeWrite(BLECharacteristic &c, const BLEConnInfo &conn)
 {
@@ -25,6 +30,23 @@ static void onTimeWrite(BLECharacteristic &c, const BLEConnInfo &conn)
     return;
   }
   Serial.printf("時刻を合わせました: %lu\n", epoch);
+}
+
+static void onFindWatchWrite(BLECharacteristic &c, const BLEConnInfo &conn)
+{
+  String s = c.getStringValue();
+  if (s.length() != 1)
+  {
+    Serial.printf("時計を探す：長さが不正なので無視（%u バイト）\n", s.length());
+    return;
+  }
+  uint8_t value = (uint8_t)s[0];
+  if (value != FIND_WATCH_START && value != FIND_WATCH_STOP)
+  {
+    Serial.printf("時計を探す：不明な値なので無視 0x%02X\n", value);
+    return;
+  }
+  findWatchRequest = value;
 }
 
 void bleBegin()
@@ -49,6 +71,12 @@ void bleBegin()
       BLEProperty::Notify,
       BLEPermission::None); // notifyだけのキャラクタリスティックは None にする決まり
 
+  findWatchChar = watchService.createCharacteristic(
+      FIND_WATCH_CHAR_UUID,
+      BLEProperty::Write,
+      BLEPermission::WriteOpen);
+  findWatchChar.onWrite(onFindWatchWrite);
+
   server.start();
   BLE.startAdvertising();
 }
@@ -57,4 +85,11 @@ void bleNotifyFindPhone()
 {
   uint8_t value = 0x01;
   findPhoneChar.notify(&value, 1);
+}
+
+int bleTakeFindWatchRequest()
+{
+  int request = findWatchRequest;
+  findWatchRequest = -1;
+  return request;
 }

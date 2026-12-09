@@ -1,6 +1,10 @@
 import {
   DEVICE_NAME,
+  encodeByte,
   encodeEpoch,
+  FIND_WATCH_CHAR_UUID,
+  FIND_WATCH_START,
+  FIND_WATCH_STOP,
   FIND_PHONE_CHAR_UUID,
   TIME_CHAR_UUID,
   WATCH_SERVICE_UUID,
@@ -91,6 +95,23 @@ export function useFakeWatch() {
     setLastSyncedAt(now);
   }, []);
 
+  const writeFindWatch = useCallback(async (value: number) => {
+    const device = deviceRef.current;
+    if (!device) return;
+    try {
+      await device.writeCharacteristicWithResponseForService(
+        WATCH_SERVICE_UUID,
+        FIND_WATCH_CHAR_UUID,
+        encodeByte(value)
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const ringWatch = useCallback(() => writeFindWatch(FIND_WATCH_START), [writeFindWatch]);
+  const silenceWatch = useCallback(() => writeFindWatch(FIND_WATCH_STOP), [writeFindWatch]);
+
   const connect = useCallback(async () => {
     setError(null);
     try {
@@ -170,5 +191,7 @@ export function useFakeWatch() {
     disconnect,
     syncTime,
     stopFindingPhone,
+    ringWatch,
+    silenceWatch,
   };
 }

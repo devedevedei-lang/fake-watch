@@ -3,10 +3,14 @@
 
 #include "board.h"
 #include "button.h"
+#include "buzzer.h"
 #include "clock.h"
 #include "display.h"
 // #include "i2c_scan.h"
+#include "protocol.h"
 #include "watch_ble.h"
+
+static constexpr unsigned long FIND_WATCH_RING_MS = 5000;
 
 void setup()
 {
@@ -19,6 +23,7 @@ void setup()
   displayBegin();
   displayShowSplash();
   buttonBegin();
+  buzzerBegin();
   bleBegin();
 }
 
@@ -37,6 +42,19 @@ void loop()
     Serial.println("ボタン: 携帯探索を送信");
     bleNotifyFindPhone();
   }
+
+  switch (bleTakeFindWatchRequest())
+  {
+  case FIND_WATCH_START:
+    Serial.println("時計を探す：鳴らします");
+    buzzerStart(FIND_WATCH_RING_MS);
+    break;
+  case FIND_WATCH_STOP:
+    Serial.println("時計を探す：止めます");
+    buzzerStop();
+    break;
+  }
+  buzzerUpdate();
 
   delay(20);
 }
