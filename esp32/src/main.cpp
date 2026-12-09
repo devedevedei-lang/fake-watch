@@ -1,12 +1,18 @@
 #include <Arduino.h>
-#include <BLE.h>
-#include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <BLE.h>
+#include <time.h>
+#include <Wire.h>
 
 // put function declarations here:
 // int myFunction(int, int);
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+const BLEUUID WATCH_SERVICE_UUID("8f1d0000-6b2a-4c4e-9a2e-3f5a1c2b7d10");
+const BLEUUID TIME_CHAR_UUID("8f1d0001-6b2a-4c4e-9a2e-3f5a1c2b7d10");
+
+BLECharacteristic timeChar;
 
 void setup()
 {
@@ -43,15 +49,43 @@ void setup()
   server.onDisconnect([](BLEServer &s, const BLEConnInfo &conn, uint8_t reason)
                       { Serial.printf("切断されました reason=0x%02X\n", reason); });
 
+  BLEService watchService = server.createService(WATCH_SERVICE_UUID);
+  timeChar = watchService.createCharacteristic(
+      TIME_CHAR_UUID,
+      BLEProperty::Read | BLEProperty::Write,
+      BLEPermission::ReadWriteOpen);
+
+  timeChar.onWrite([](BLECharacteristic &c, const BLEConnInfo &conn)
+                   {
+  String s = c.getStringValue();
+  time_t epoch = strtoul(s.c_str(), nullptr, 10);
+  struct timeval tv = { .tv_sec = epoch, .tv_usec = 0 };
+  settimeofday(&tv, nullptr);
+  Serial.printf("時刻を合わせました: %lu\n", (unsigned long)epoch); });
+
   server.start();
   BLE.startAdvertising();
+
+  setenv("TZ", "JST-9", 1);
+  tzset();
 }
 
 void loop()
 {
-  // put your main code here, to run repeatedly:
-  // Serial.println("hello world");
-  delay(1000);
+  time_t now = time(nullptr);
+  struct tm t;
+  localtime_r(&now, &t);
+
+  char buf[9];
+  strftime(buf, sizeof(buf), "%H:%M:%S", &t);
+
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(16, 24);
+  display.println(buf);
+  display.display();
+
+  delay(200);
 }
 
 // put function definitions here:
